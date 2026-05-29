@@ -6,17 +6,17 @@ st.set_page_config(page_title="Transparencia 6to B", layout="wide")
 # CAMBIA ESTOS LINKS
 url_ingresos = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTvFJUdUKbBgjqqP8YeYaM3m0mlWk286auFtWsny3Q0EVlpwD_Vt12OeVym6ub-pcihgsEhhxrhQJM_/pub?gid=0&single=true&output=csv"
 url_gastos = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTvFJUdUKbBgjqqP8YeYaM3m0mlWk286auFtWsny3Q0EVlpwD_Vt12OeVym6ub-pcihgsEhhxrhQJM_/pub?gid=1472636708&single=true&output=csv"
-
+url_eventos = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTvFJUdUKbBgjqqP8YeYaM3m0mlWk286auFtWsny3Q0EVlpwD_Vt12OeVym6ub-pcihgsEhhxrhQJM_/pub?gid=744538757&single=true&output=csv"
 meses = ["may", "jun", "jul", "ago", "sep", "oct", "nov", "dic", "ene", "feb"]
 
 # Leer datos
 df_ingresos = pd.read_csv(url_ingresos)
 df_gastos = pd.read_csv(url_gastos)
-
+df_eventos = pd.read_csv(url_eventos)
 # Limpiar columnas
 df_ingresos.columns = df_ingresos.columns.str.strip().str.lower()
 df_gastos.columns = df_gastos.columns.str.strip().str.lower()
-
+df_eventos.columns = df_eventos.columns.str.strip().str.lower()
 # Convertir meses a números
 for mes in meses:
     if mes in df_ingresos.columns:
@@ -54,10 +54,11 @@ st.title("📊 Transparencia Financiera - 9no B")
 st.write("Control transparente de ingresos, egresos y saldo disponible.")
 
 # PESTAÑAS
-tab1, tab2, tab3 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs([
     "📉 Balance de Caja",
     "👨‍👩‍👧 Consulta por Estudiante",
-    "📋 Detalle de Gastos"
+    "📋 Detalle de Gastos",
+    "📸 Eventos Realizados"
 ])
 
 # =========================
@@ -114,8 +115,34 @@ with tab3:
     st.subheader("Detalle de gastos registrados")
 
     st.dataframe(df_gastos, use_container_width=True)
+# =========================
+    # VISOR DE FACTURAS
+    # =========================
+    st.subheader("📜 Visor Digital de Comprobantes y Facturas")
+
+    if "id_factura" in df_gastos.columns:
+        gasto_seleccionado = st.selectbox(
+            "Seleccione un gasto para ver su factura:",
+            df_gastos["detalle"].dropna().unique()
+        )
+
+        fila = df_gastos[df_gastos["detalle"] == gasto_seleccionado].iloc[0]
+        id_factura = str(fila["id_factura"]).strip()
+
+        if id_factura and id_factura.lower() not in ["nan", "none", ""]:
+            url_factura = f"https://drive.google.com/thumbnail?id={id_factura}&sz=w1000"
+
+            st.info(f"Mostrando factura de: {gasto_seleccionado}")
+            st.image(url_factura, use_container_width=True)
+
+            
+        else:
+            st.warning("Este gasto no tiene factura registrada.")
+    else:
+        st.warning("No existe la columna ID_Factura en la hoja de gastos.")
 
     st.subheader("Gastos por mes")
+
 
     gastos_tabla = pd.DataFrame({
         "Mes": meses,
@@ -124,5 +151,31 @@ with tab3:
 
     st.dataframe(gastos_tabla, use_container_width=True)
     st.bar_chart(gastos_tabla.set_index("Mes"))
+# =========================
+# PESTAÑA 4: EVENTOS REALIZADOS
+# =========================
+with tab4:
+    st.subheader("📸 Galería de Eventos y Evidencias")
+
+    evento_seleccionado = st.selectbox(
+        "Seleccione un evento realizado:",
+        sorted(df_eventos["evento"].dropna().unique())
+    )
+
+    fotos_evento = df_eventos[
+        df_eventos["evento"] == evento_seleccionado
+    ]
+
+    cols = st.columns(3)
+
+    for i, (_, row) in enumerate(fotos_evento.iterrows()):
+
+        id_foto = str(row["id_evento"]).strip()  # cambia aquí por el nombre real de tu columna
+
+        if id_foto.lower() not in ["nan", "none", ""]:
+            url_foto = f"https://drive.google.com/thumbnail?id={id_foto}&sz=w1000"
+
+            with cols[i % 3]:
+                st.image(url_foto, use_container_width=True)
 
 st.info("Reporte presentado para garantizar transparencia en el manejo de ingresos y egresos del curso.")
