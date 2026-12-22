@@ -150,9 +150,7 @@ with tab3:
             else:
                 id_factura = valor_factura
 
-            url_factura = (
-                f"https://drive.google.com/thumbnail"
-                f"?id={id_factura}&sz=w1600"
+           url_factura = f"https://drive.google.com/uc?export=view&id={id_factura}"
             )
 
             st.info(f"Mostrando factura de: {gasto_seleccionado}")
