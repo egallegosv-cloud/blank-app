@@ -116,41 +116,59 @@ with tab3:
 
     st.dataframe(df_gastos, use_container_width=True)
 # =========================
+
+    # =========================
     # VISOR DE FACTURAS
     # =========================
+    import re
+
     st.subheader("📜 Visor Digital de Comprobantes y Facturas")
 
     if "id_factura" in df_gastos.columns:
+
         gasto_seleccionado = st.selectbox(
             "Seleccione un gasto para ver su factura:",
             df_gastos["detalle"].dropna().unique()
         )
 
-        fila = df_gastos[df_gastos["detalle"] == gasto_seleccionado].iloc[0]
-        id_factura = str(fila["id_factura"]).strip()
+        fila = df_gastos[
+            df_gastos["detalle"] == gasto_seleccionado
+        ].iloc[0]
 
-        if id_factura and id_factura.lower() not in ["nan", "none", ""]:
-            url_factura = f"https://drive.google.com/thumbnail?id={id_factura}&sz=w1000"
+        valor_factura = str(fila["id_factura"]).strip()
+
+        if valor_factura.lower() not in ["nan", "none", ""]:
+
+            # Extraer ID aunque se haya pegado el enlace completo
+            coincidencia = re.search(
+                r"(?:/d/|id=)([a-zA-Z0-9_-]+)",
+                valor_factura
+            )
+
+            if coincidencia:
+                id_factura = coincidencia.group(1)
+            else:
+                id_factura = valor_factura
+
+            url_factura = (
+                f"https://drive.google.com/thumbnail"
+                f"?id={id_factura}&sz=w1600"
+            )
 
             st.info(f"Mostrando factura de: {gasto_seleccionado}")
-            st.image(url_factura, use_container_width=True)
 
-            
+            st.image(
+                url_factura,
+                caption=f"Comprobante: {gasto_seleccionado}",
+                use_container_width=True
+            )
+
         else:
             st.warning("Este gasto no tiene factura registrada.")
+
     else:
-        st.warning("No existe la columna ID_Factura en la hoja de gastos.")
+        st.warning("No existe la columna ID_Factura.")
 
-    st.subheader("Gastos por mes")
-
-
-    gastos_tabla = pd.DataFrame({
-        "Mes": meses,
-        "Gastos": gastos_por_mes.values
-    })
-
-    st.dataframe(gastos_tabla, use_container_width=True)
-    st.bar_chart(gastos_tabla.set_index("Mes"))
 # =========================
 # PESTAÑA 4: EVENTOS REALIZADOS
 # =========================
